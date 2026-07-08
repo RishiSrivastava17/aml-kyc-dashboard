@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Case Register — AML / KYC Onboarding Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0E1620;
+    --panel:#16212C;
+    --panel-raised:#1C2A38;
+    --line:#2A3946;
+    --text:#E7EEF4;
+    --text-muted:#8FA1B3;
+    --brass:#C9A227;
+    --brass-dim:#8A7020;
+    --brass-tint:#2A2412;
+    --low:#4C9A6A;
+    --med:#D6932E;
+    --high:#C1503F;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--ink);color:var(--text);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  .display{font-family:'Space Grotesk',sans-serif;}
+
+  .shell{display:grid;grid-template-columns:250px 1fr;min-height:100vh;}
+
+  /* ---------- SIDEBAR ---------- */
+  .sidebar{background:var(--panel);border-right:1px solid var(--line);padding:28px 20px;display:flex;flex-direction:column;gap:26px;}
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-mark{width:34px;height:34px;border-radius:50%;border:2px solid var(--brass);display:flex;align-items:center;justify-content:center;color:var(--brass);font-size:13px;font-weight:700;transform:rotate(-8deg);flex-shrink:0;}
+  .brand-name{font-size:15px;font-weight:600;letter-spacing:0.02em;}
+  .brand-sub{font-size:11px;color:var(--text-muted);margin-top:2px;letter-spacing:0.04em;text-transform:uppercase;}
+
+  .nav{display:flex;flex-direction:column;gap:2px;}
+  .nav-item{padding:9px 12px;border-radius:6px;font-size:13.5px;color:var(--text-muted);cursor:pointer;display:flex;align-items:center;gap:9px;transition:background .15s, color .15s;}
+  .nav-item:hover{background:var(--panel-raised);color:var(--text);}
+  .nav-item.active{background:var(--panel-raised);color:var(--text);}
+
+  .side-block-title{font-size:10.5px;color:var(--text-muted);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:10px;}
+  .stat-row{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:8px;}
+  .stat-row .lbl{color:var(--text-muted);}
+  .stat-row .val{font-family:'JetBrains Mono',monospace;}
+  .dist-bar{height:8px;border-radius:4px;overflow:hidden;display:flex;margin-top:12px;background:var(--line);}
+  .dist-seg{height:100%;}
+  .legend-row{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);margin-top:6px;}
+  .legend-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+  .sidebar-footer{margin-top:auto;font-size:10.5px;color:var(--text-muted);line-height:1.6;border-top:1px solid var(--line);padding-top:14px;}
+
+  /* ---------- MAIN ---------- */
+  .main{padding:32px 40px;max-width:1120px;}
+  .view{display:none;}
+  .view.active{display:block;}
+  .main-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px;flex-wrap:wrap;gap:16px;}
+  .main-title{font-size:22px;font-weight:600;}
+  .main-title-sub{font-size:13px;color:var(--text-muted);margin-top:4px;}
+
+  .btn{background:transparent;border:1px solid var(--line);color:var(--text);padding:9px 16px;border-radius:6px;font-size:13px;font-family:'Inter',sans-serif;cursor:pointer;transition:border-color .15s, background .15s;}
+  .btn:hover{border-color:var(--brass-dim);background:var(--panel-raised);}
+  .btn-brass{border-color:var(--brass-dim);background:var(--brass-tint);color:var(--brass);}
+  .btn-brass:hover{background:var(--brass-tint);border-color:var(--brass);}
+  .btn-sm{padding:6px 12px;font-size:12px;}
+
+  .filter-row{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;}
+  select, input[type=text]{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:8px 10px;border-radius:6px;font-size:13px;font-family:'Inter',sans-serif;}
+  select:focus, input:focus{outline:none;border-color:var(--brass-dim);}
+
+  /* ---------- PORTFOLIO INSIGHTS ---------- */
+  .insights{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:14px;margin-bottom:26px;}
+  .insight-card{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:16px 18px;}
+  .insight-title{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:12px;}
+  .donut-wrap{display:flex;align-items:center;gap:16px;}
+  .donut-legend{font-size:12px;color:var(--text-muted);display:flex;flex-direction:column;gap:6px;}
+  .funnel-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:11.5px;}
+  .funnel-label{width:88px;color:var(--text-muted);flex-shrink:0;}
+  .funnel-track{flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden;}
+  .funnel-fill{height:100%;background:var(--brass);border-radius:4px;}
+  .funnel-count{width:22px;text-align:right;font-family:'JetBrains Mono',monospace;color:var(--text-muted);}
+
+  /* ---------- TABLE ---------- */
+  .table-wrap{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:680px;}
+  thead th{text-align:left;font-size:10.5px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:500;padding:0 12px 10px;border-bottom:1px solid var(--line);}
+  tbody tr{cursor:pointer;transition:background .12s;}
+  tbody tr:hover{background:var(--panel-raised);}
+  tbody td{padding:14px 12px;border-bottom:1px solid var(--line);vertical-align:middle;}
+  .case-id{font-family:'JetBrains Mono',monospace;color:var(--text-muted);font-size:12px;}
+  .case-name{font-weight:500;}
+  .case-detail{font-size:12px;color:var(--text-muted);margin-top:2px;}
+  .stage-pill{display:inline-block;font-size:11px;padding:3px 9px;border-radius:20px;border:1px solid var(--line);color:var(--text-muted);}
+  .stamp{display:inline-flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:10.5px;letter-spacing:0.06em;text-transform:uppercase;border:2px solid;border-radius:50%;width:60px;height:60px;text-align:center;line-height:1.15;transform:rotate(-7deg);padding:4px;}
+  .stamp.small{width:44px;height:44px;font-size:8.5px;transform:rotate(-6deg);border-width:1.5px;}
+  .stamp.low{color:var(--low);border-color:var(--low);}
+  .stamp.medium{color:var(--med);border-color:var(--med);}
+  .stamp.high{color:var(--high);border-color:var(--high);}
+  .score-mono{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text-muted);}
+
+  /* ---------- STAGE TRACKER ---------- */
+  .tracker{display:flex;align-items:center;margin:20px 0 26px;}
+  .tracker-step{flex:1;text-align:center;position:relative;}
+  .tracker-dot{width:11px;height:11px;border-radius:50%;background:var(--line);margin:0 auto 8px;border:2px solid var(--line);position:relative;z-index:2;}
+  .tracker-step.done .tracker-dot{background:var(--brass);border-color:var(--brass);}
+  .tracker-step.current .tracker-dot{background:var(--ink);border-color:var(--brass);}
+  .tracker-line{position:absolute;top:5px;left:-50%;width:100%;height:2px;background:var(--line);z-index:1;}
+  .tracker-step.done .tracker-line{background:var(--brass);}
+  .tracker-step:first-child .tracker-line{display:none;}
+  .tracker-label{font-size:11px;color:var(--text-muted);}
+  .tracker-step.current .tracker-label{color:var(--text);font-weight:500;}
+
+  /* ---------- DOSSIER ---------- */
+  .back-link{font-size:12.5px;color:var(--text-muted);cursor:pointer;margin-bottom:16px;display:inline-block;}
+  .back-link:hover{color:var(--text);}
+  .dossier-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;}
+  .dossier-title{font-size:20px;font-weight:600;}
+  .dossier-sub{font-size:13px;color:var(--text-muted);margin-top:4px;}
+  .stage-actions{display:flex;gap:8px;margin-top:12px;}
+
+  .section{border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:14px;background:var(--panel);}
+  .section-head{display:flex;align-items:baseline;gap:10px;margin-bottom:14px;}
+  .section-num{font-family:'JetBrains Mono',monospace;color:var(--brass);font-size:12.5px;}
+  .section-title{font-size:14px;font-weight:600;}
+  .field-row{display:flex;align-items:center;justify-content:space-between;gap:16px;}
+  .field-row select{flex:1;max-width:420px;}
+  .field-pts{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text-muted);min-width:52px;text-align:right;}
+
+  .verdict{border:1px solid var(--brass-dim);border-radius:10px;padding:22px 24px;background:var(--brass-tint);display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;}
+  .verdict-left{flex:1;min-width:240px;}
+  .verdict-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:6px;}
+  .verdict-tier{font-size:15px;font-weight:600;margin-bottom:8px;}
+  .verdict-action{font-size:13px;line-height:1.6;color:var(--text);}
+  .verdict-review{font-size:12px;color:var(--text-muted);margin-top:10px;}
+  .flags{margin-top:10px;}
+  .flag-item{font-size:12px;color:var(--text-muted);padding:3px 0;}
+  .flag-item::before{content:"—";margin-right:6px;color:var(--brass-dim);}
+
+  .gauge{width:112px;height:112px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .gauge-inner{width:88px;height:88px;border-radius:50%;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .gauge-score{font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:600;}
+  .gauge-tag{font-size:8.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin-top:2px;}
+
+  /* ---------- MODAL ---------- */
+  .modal-backdrop{display:none;position:fixed;inset:0;background:rgba(4,8,12,0.72);align-items:center;justify-content:center;z-index:50;padding:24px;}
+  .modal-backdrop.active{display:flex;}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:560px;width:100%;max-height:86vh;overflow-y:auto;padding:26px 28px;}
+  .modal h3{font-size:16px;font-weight:600;margin:0 0 18px;}
+  .modal-field{margin-bottom:14px;}
+  .modal-field label{display:block;font-size:12px;color:var(--text-muted);margin-bottom:6px;}
+  .modal-field select, .modal-field input{width:100%;}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;}
+
+  @media (max-width: 760px){
+    .shell{grid-template-columns:1fr;}
+    .sidebar{border-right:none;border-bottom:1px solid var(--line);}
+    .main{padding:24px 18px;}
+    .insights{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">CR</div>
+      <div>
+        <div class="brand-name">Case Register</div>
+        <div class="brand-sub">AML / KYC onboarding desk</div>
+      </div>
+    </div>
+
+    <div class="nav">
+      <div class="nav-item active" data-nav="register" onclick="showView('register')"><span>Case register</span></div>
+      <div class="nav-item" data-nav="dossier" onclick="if(currentCase) showView('dossier')"><span>Open dossier</span></div>
+    </div>
+
+    <div>
+      <div class="side-block-title">Portfolio snapshot</div>
+      <div class="stat-row"><span class="lbl">Total cases</span><span class="val" id="stat-total">0</span></div>
+      <div class="stat-row"><span class="lbl">Average score</span><span class="val" id="stat-avg">0</span></div>
+      <div class="stat-row"><span class="lbl">In monitoring</span><span class="val" id="stat-monitoring">0</span></div>
+      <div class="dist-bar" id="dist-bar"></div>
+      <div class="legend-row"><span class="legend-dot" style="background:var(--low)"></span>Low / SDD</div>
+      <div class="legend-row"><span class="legend-dot" style="background:var(--med)"></span>Medium / CDD</div>
+      <div class="legend-row"><span class="legend-dot" style="background:var(--high)"></span>High / EDD</div>
+    </div>
+
+    <div class="sidebar-footer">
+      Risk-based approach per FATF customer due diligence guidance. Weights are configurable — see <span class="mono">RISK_FACTORS</span> in source.
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- REGISTER VIEW -->
+    <div class="view active" id="view-register">
+      <div class="main-header">
+        <div>
+          <div class="main-title">Case register</div>
+          <div class="main-title-sub">End-to-end onboarding pipeline, from intake to ongoing monitoring</div>
+        </div>
+        <button class="btn btn-brass" onclick="openModal()">+ New case</button>
+      </div>
+
+      <div class="insights">
+        <div class="insight-card">
+          <div class="insight-title">Risk tier distribution</div>
+          <div class="donut-wrap">
+            <svg width="90" height="90" viewBox="0 0 100 100" id="donut-svg"></svg>
+            <div class="donut-legend" id="donut-legend"></div>
+          </div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-title">Cases by pipeline stage</div>
+          <div id="funnel-chart"></div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-title">Monthly intake volume</div>
+          <svg width="100%" height="110" viewBox="0 0 320 110" id="line-svg" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+
+      <div class="filter-row">
+        <select id="filter-tier" onchange="renderTable()">
+          <option value="all">All risk tiers</option>
+          <option value="low">Low / SDD</option>
+          <option value="medium">Medium / CDD</option>
+          <option value="high">High / EDD</option>
+        </select>
+        <select id="filter-stage" onchange="renderTable()">
+          <option value="all">All pipeline stages</option>
+        </select>
+        <select id="filter-jurisdiction" onchange="renderTable()">
+          <option value="all">All jurisdictions</option>
+        </select>
+        <input type="text" id="filter-search" placeholder="Search by name or case ID" oninput="renderTable()" style="min-width:200px;">
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Case</th><th>Customer</th><th>Stage</th><th>Score</th><th></th></tr>
+          </thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- DOSSIER VIEW -->
+    <div class="view" id="view-dossier">
+      <span class="back-link" onclick="showView('register')">&larr; Back to register</span>
+      <div class="dossier-head">
+        <div>
+          <div class="dossier-title" id="d-name">—</div>
+          <div class="dossier-sub" id="d-sub">—</div>
+          <div class="stage-actions">
+            <button class="btn btn-sm" onclick="moveStage(-1)">&larr; Move back</button>
+            <button class="btn btn-sm btn-brass" onclick="moveStage(1)">Advance stage &rarr;</button>
+          </div>
+        </div>
+        <div class="gauge" id="d-gauge">
+          <div class="gauge-inner">
+            <div class="gauge-score" id="d-score">0</div>
+            <div class="gauge-tag" id="d-tag">score</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tracker" id="dossier-tracker"></div>
+
+      <div class="section">
+        <div class="section-head"><span class="section-num">01</span><span class="section-title">Document collection &amp; identity verification (KYC)</span></div>
+        <div class="field-row"><select id="f-idv" onchange="recalcDossier()"></select><span class="field-pts" id="p-idv">—</span></div>
+      </div>
+      <div class="section">
+        <div class="section-head"><span class="section-num">02</span><span class="section-title">Jurisdiction &amp; geographic risk</span></div>
+        <div class="field-row"><select id="f-jurisdiction" onchange="recalcDossier()"></select><span class="field-pts" id="p-jurisdiction">—</span></div>
+      </div>
+      <div class="section">
+        <div class="section-head"><span class="section-num">03</span><span class="section-title">Occupation &amp; industry risk</span></div>
+        <div class="field-row"><select id="f-occupation" onchange="recalcDossier()"></select><span class="field-pts" id="p-occupation">—</span></div>
+      </div>
+      <div class="section">
+        <div class="section-head"><span class="section-num">04</span><span class="section-title">Source of funds verification</span></div>
+        <div class="field-row"><select id="f-sof" onchange="recalcDossier()"></select><span class="field-pts" id="p-sof">—</span></div>
+      </div>
+      <div class="section">
+        <div class="section-head"><span class="section-num">05</span><span class="section-title">Expected transaction activity</span></div>
+        <div class="field-row"><select id="f-tx" onchange="recalcDossier()"></select><span class="field-pts" id="p-tx">—</span></div>
+      </div>
+      <div class="section">
+        <div class="section-head"><span class="section-num">06</span><span class="section-title">PEP screening</span></div>
+        <div class="field-row"><select id="f-pep" onchange="recalcDossier()"></select><span class="field-pts" id="p-pep">—</span></div>
+      </div>
+      <div class="section">
+        <div class="section-head"><span class="section-num">07</span><span class="section-title">Sanctions &amp; watchlist screening</span></div>
+        <div class="field-row"><select id="f-sanctions" onchange="recalcDossier()"></select><span class="field-pts" id="p-sanctions">—</span></div>
+      </div>
+      <div class="section">
+        <div class="section-head"><span class="section-num">08</span><span class="section-title">Adverse media screening</span></div>
+        <div class="field-row"><select id="f-adverse" onchange="recalcDossier()"></select><span class="field-pts" id="p-adverse">—</span></div>
+      </div>
+
+      <div class="verdict">
+        <div class="verdict-left">
+          <div class="verdict-label">09 · Risk score, due-diligence tier &amp; recommended action</div>
+          <div class="verdict-tier" id="d-tier">—</div>
+          <div class="verdict-action" id="d-action">—</div>
+          <div class="verdict-review" id="d-review">—</div>
+          <div class="flags" id="d-flags"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- NEW CASE MODAL -->
+<div class="modal-backdrop" id="modal">
+  <div class="modal">
+    <h3>Open new case</h3>
+    <div class="modal-field"><label>Customer name</label><input type="text" id="m-name" placeholder="Full legal name"></div>
+    <div class="modal-field"><label>Document collection &amp; identity verification</label><select id="m-idv"></select></div>
+    <div class="modal-field"><label>Jurisdiction</label><select id="m-jurisdiction"></select></div>
+    <div class="modal-field"><label>Occupation &amp; industry</label><select id="m-occupation"></select></div>
+    <div class="modal-field"><label>Source of funds</label><select id="m-sof"></select></div>
+    <div class="modal-field"><label>Expected transaction activity</label><select id="m-tx"></select></div>
+    <div class="modal-field"><label>PEP screening</label><select id="m-pep"></select></div>
+    <div class="modal-field"><label>Sanctions &amp; watchlist screening</label><select id="m-sanctions"></select></div>
+    <div class="modal-field"><label>Adverse media screening</label><select id="m-adverse"></select></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-brass" onclick="submitCase()">Open case &amp; score</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------------------------------------------------------------
+// Risk factor definitions. Swap any option list for a live feed
+// (a sanctions API, a KYC vendor's document verification result,
+// an adverse-media screening service) without touching the scoring
+// or rendering logic below — everything reads from this object.
+// ---------------------------------------------------------------
+const RISK_FACTORS = {
+  idv: [
+    {label:"In-person verification, government ID", pts:0},
+    {label:"Video KYC, government ID", pts:5},
+    {label:"Document upload only, no biometric", pts:15}
+  ],
+  jurisdiction: [
+    {label:"India", pts:2},{label:"United Kingdom", pts:2},{label:"Germany", pts:2},
+    {label:"Japan", pts:3},{label:"Singapore", pts:3},{label:"Canada", pts:2},
+    {label:"Australia", pts:2},{label:"United States", pts:3},
+    {label:"UAE", pts:15},{label:"Cyprus", pts:15},{label:"Cayman Islands", pts:18},{label:"Panama", pts:16},
+    {label:"Myanmar (FATF grey list)", pts:28},{label:"Iran (FATF high-risk)", pts:32},
+    {label:"North Korea (FATF high-risk)", pts:32},{label:"DR Congo (FATF grey list)", pts:26}
+  ],
+  occupation: [
+    {label:"Salaried employee / government service", pts:0},
+    {label:"Business owner — retail or services", pts:10},
+    {label:"Import-export / trading", pts:20},
+    {label:"Real estate / precious metals dealer", pts:25},
+    {label:"Money service business / crypto exchange", pts:30},
+    {label:"Casino / gaming", pts:30}
+  ],
+  sof: [
+    {label:"Verified salary or payroll", pts:0},
+    {label:"Verified business income, audited", pts:8},
+    {label:"Documented investment or inheritance", pts:12},
+    {label:"Unverified or cash-based", pts:25}
+  ],
+  tx: [
+    {label:"Consistent with stated profile", pts:0},
+    {label:"Moderately above stated profile", pts:12},
+    {label:"High-frequency cross-border transfers", pts:20},
+    {label:"Significantly above / inconsistent pattern", pts:25}
+  ],
+  pep: [
+    {label:"Not a PEP", pts:0},
+    {label:"Domestic PEP", pts:15},
+    {label:"Close associate / family of PEP", pts:20},
+    {label:"Foreign PEP", pts:30}
+  ],
+  sanctions: [
+    {label:"No match", pts:0},
+    {label:"Potential match, cleared after review", pts:10},
+    {label:"Confirmed match — sanctioned entity", pts:45}
+  ],
+  adverse: [
+    {label:"No adverse findings", pts:0},
+    {label:"Minor negative mentions, unrelated to financial crime", pts:8},
+    {label:"Significant adverse media, financial crime related", pts:25}
+  ]
+};
+const MAX_SCORE = 15+32+30+25+25+30+45+25;
+const STAGES = ["Intake","Screening","Risk assessment","Decision","Monitoring"];
+const REVIEW_MONTHS = {low:36, medium:12, high:6};
+
+function scoreOf(cat, idx){ return RISK_FACTORS[cat][idx].pts; }
+function tierOf(score){ if(score < 20) return "low"; if(score < 45) return "medium"; return "high"; }
+function tierName(tier){ return tier==="low" ? "Low risk — Simplified Due Diligence (SDD)" : tier==="medium" ? "Medium risk — Standard Due Diligence (CDD)" : "High risk — Enhanced Due Diligence (EDD)"; }
+function actionFor(tier){
+  if(tier === "low") return "Standard onboarding checks passed. Approve and monitor at low sensitivity.";
+  if(tier === "medium") return "Apply enhanced monitoring and periodic transaction sampling. Manager sign-off recommended before approval.";
+  return "Escalate to enhanced due diligence. Requires senior management sign-off before approval. Consider filing a suspicious transaction report if red flags persist.";
+}
+function addMonths(dateObj, months){ const d = new Date(dateObj); d.setMonth(d.getMonth()+months); return d; }
+function fmtDate(d){ return d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}); }
+function flagsFor(c){
+  const flags = [];
+  if(scoreOf('sanctions',c.sanctions) >= 45) flags.push("Confirmed sanctions/watchlist match — do not onboard without compliance override");
+  if(scoreOf('pep',c.pep) >= 15) flags.push(RISK_FACTORS.pep[c.pep].label + " identified");
+  if(scoreOf('adverse',c.adverse) >= 25) flags.push("Significant adverse media linked to financial crime");
+  if(scoreOf('jurisdiction',c.jurisdiction) >= 15) flags.push("Higher-risk jurisdiction: " + RISK_FACTORS.jurisdiction[c.jurisdiction].label);
+  if(scoreOf('occupation',c.occupation) >= 25) flags.push("Cash-intensive or high-risk occupation");
+  if(scoreOf('sof',c.sof) >= 20) flags.push("Source of funds not independently verified");
+  if(scoreOf('tx',c.tx) >= 20) flags.push("Transaction activity flagged for review");
+  if(scoreOf('idv',c.idv) >= 15) flags.push("Identity verified by document only, no biometric check");
+  return flags;
+}
+function computeScore(c){
+  const raw = scoreOf('idv',c.idv)+scoreOf('jurisdiction',c.jurisdiction)+scoreOf('occupation',c.occupation)+scoreOf('sof',c.sof)+scoreOf('tx',c.tx)+scoreOf('pep',c.pep)+scoreOf('sanctions',c.sanctions)+scoreOf('adverse',c.adverse);
+  return Math.round((raw/MAX_SCORE)*100);
+}
+function statusFor(c){
+  const tier = tierOf(computeScore(c));
+  if(c.stage < 3) return "In review";
+  if(c.stage === 3) return tier === "high" ? "Escalated for EDD" : "Approved, pending monitoring";
+  return tier === "high" ? "Escalated, under EDD monitoring" : "Approved & monitored";
+}
+
+// ---------------------------------------------------------------
+// Sample case data. Replace with a fetch() to a real case
+// management or KYC vendor system when going live.
+// ---------------------------------------------------------------
+let cases = [
+  {id:"CR-2026-0001", name:"Arjun Malhotra", openedISO:"2026-01-02", idv:0, jurisdiction:0, occupation:0, sof:0, tx:0, pep:0, sanctions:0, adverse:0, stage:4},
+  {id:"CR-2026-0002", name:"Fatima Al-Rashid", openedISO:"2026-01-14", idv:1, jurisdiction:8, occupation:2, sof:1, tx:1, pep:0, sanctions:0, adverse:0, stage:4},
+  {id:"CR-2026-0003", name:"Grace Okoye", openedISO:"2026-01-22", idv:2, jurisdiction:15, occupation:4, sof:3, tx:3, pep:3, sanctions:1, adverse:2, stage:3},
+  {id:"CR-2026-0004", name:"Marco Belletti", openedISO:"2026-02-03", idv:0, jurisdiction:9, occupation:1, sof:0, tx:0, pep:0, sanctions:0, adverse:0, stage:4},
+  {id:"CR-2026-0005", name:"Priya Nair", openedISO:"2026-02-09", idv:0, jurisdiction:0, occupation:0, sof:0, tx:0, pep:1, sanctions:0, adverse:0, stage:2},
+  {id:"CR-2026-0006", name:"Chen Wei Ling", openedISO:"2026-03-18", idv:1, jurisdiction:4, occupation:3, sof:2, tx:1, pep:0, sanctions:0, adverse:1, stage:3},
+  {id:"CR-2026-0007", name:"Ibrahim Suleiman", openedISO:"2026-03-25", idv:2, jurisdiction:13, occupation:5, sof:3, tx:3, pep:2, sanctions:1, adverse:2, stage:1},
+  {id:"CR-2026-0008", name:"Laura Fitzgerald", openedISO:"2026-04-04", idv:0, jurisdiction:1, occupation:1, sof:0, tx:0, pep:0, sanctions:0, adverse:0, stage:4},
+  {id:"CR-2026-0009", name:"Dimitri Volkov", openedISO:"2026-04-11", idv:1, jurisdiction:10, occupation:4, sof:2, tx:2, pep:1, sanctions:0, adverse:1, stage:2},
+  {id:"CR-2026-0010", name:"Sana Qureshi", openedISO:"2026-05-20", idv:0, jurisdiction:0, occupation:0, sof:1, tx:0, pep:0, sanctions:0, adverse:0, stage:0},
+  {id:"CR-2026-0011", name:"Wei Zhang", openedISO:"2026-05-27", idv:1, jurisdiction:5, occupation:2, sof:1, tx:1, pep:0, sanctions:0, adverse:0, stage:1},
+  {id:"CR-2026-0012", name:"Amara Chukwu", openedISO:"2026-06-08", idv:0, jurisdiction:2, occupation:1, sof:0, tx:0, pep:0, sanctions:0, adverse:0, stage:0}
+];
+
+let currentCase = null;
+
+function populateSelect(selectEl, cat){ selectEl.innerHTML = RISK_FACTORS[cat].map((o,i)=>`<option value="${i}">${o.label}</option>`).join(""); }
+
+function initSelects(){
+  ["idv","jurisdiction","occupation","sof","tx","pep","sanctions","adverse"].forEach(cat=>{
+    populateSelect(document.getElementById("f-"+cat), cat);
+    populateSelect(document.getElementById("m-"+cat), cat);
+  });
+  const jf = document.getElementById("filter-jurisdiction");
+  RISK_FACTORS.jurisdiction.forEach((o,i)=>{ const opt=document.createElement("option"); opt.value=i; opt.textContent=o.label; jf.appendChild(opt); });
+  const sf = document.getElementById("filter-stage");
+  STAGES.forEach((s,i)=>{ const opt=document.createElement("option"); opt.value=i; opt.textContent=s; sf.appendChild(opt); });
+}
+
+function showView(name){
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  document.getElementById("view-"+name).classList.add("active");
+  document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+  document.querySelector(`.nav-item[data-nav="${name}"]`).classList.add("active");
+}
+
+function buildTracker(container, stageIdx){
+  container.innerHTML = STAGES.map((s,i)=>{
+    const cls = i < stageIdx ? "done" : i === stageIdx ? "current" : "";
+    return `<div class="tracker-step ${cls}"><div class="tracker-line"></div><div class="tracker-dot"></div><div class="tracker-label">${s}</div></div>`;
+  }).join("");
+}
+
+function renderDonut(){
+  const scores = cases.map(computeScore);
+  const tiers = scores.map(tierOf);
+  const total = tiers.length || 1;
+  const counts = {low: tiers.filter(t=>t==="low").length, medium: tiers.filter(t=>t==="medium").length, high: tiers.filter(t=>t==="high").length};
+  const colors = {low:"var(--low)", medium:"var(--med)", high:"var(--high)"};
+  const r = 40, cx=50, cy=50, circ = 2*Math.PI*r;
+  let offset = 0;
+  let circles = "";
+  ["low","medium","high"].forEach(k=>{
+    const frac = counts[k]/total;
+    const len = frac*circ;
+    if(len > 0){
+      circles += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${colors[k]}" stroke-width="14" stroke-dasharray="${len} ${circ-len}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})"/>`;
+      offset += len;
+    }
+  });
+  document.getElementById("donut-svg").innerHTML = circles || `<circle cx="50" cy="50" r="40" fill="none" stroke="var(--line)" stroke-width="14"/>`;
+  document.getElementById("donut-legend").innerHTML = `
+    <div><span class="mono">${counts.low}</span> low / SDD</div>
+    <div><span class="mono">${counts.medium}</span> medium / CDD</div>
+    <div><span class="mono">${counts.high}</span> high / EDD</div>`;
+}
+
+function renderFunnel(){
+  const counts = STAGES.map((s,i)=>cases.filter(c=>c.stage===i).length);
+  const max = Math.max(...counts, 1);
+  document.getElementById("funnel-chart").innerHTML = STAGES.map((s,i)=>`
+    <div class="funnel-row">
+      <div class="funnel-label">${s}</div>
+      <div class="funnel-track"><div class="funnel-fill" style="width:${(counts[i]/max*100)}%"></div></div>
+      <div class="funnel-count">${counts[i]}</div>
+    </div>`).join("");
+}
+
+function renderLineChart(){
+  const byMonth = {};
+  cases.forEach(c=>{ const m = c.openedISO.slice(0,7); byMonth[m] = (byMonth[m]||0)+1; });
+  const months = Object.keys(byMonth).sort();
+  const counts = months.map(m=>byMonth[m]);
+  const max = Math.max(...counts, 1);
+  const padL=20, padR=10, padT=14, padB=22;
+  const w=320-padL-padR, h=110-padT-padB;
+  const stepX = months.length>1 ? w/(months.length-1) : 0;
+  const pts = counts.map((c,i)=>{
+    const x = padL + i*stepX;
+    const y = padT + h - (c/max*h);
+    return [x,y];
+  });
+  const line = pts.map(p=>p.join(",")).join(" ");
+  const dots = pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="var(--brass)"/>`).join("");
+  const labels = months.map((m,i)=>{
+    const x = padL + i*stepX;
+    const label = new Date(m+"-01").toLocaleDateString("en-GB",{month:"short"});
+    return `<text x="${x}" y="${110-4}" font-size="8" fill="var(--text-muted)" text-anchor="middle">${label}</text>`;
+  }).join("");
+  document.getElementById("line-svg").innerHTML = `
+    <line x1="${padL}" y1="${padT+h}" x2="${padL+w}" y2="${padT+h}" stroke="var(--line)" stroke-width="1"/>
+    <polyline points="${line}" fill="none" stroke="var(--brass)" stroke-width="2"/>
+    ${dots}${labels}`;
+}
+
+function renderSidebarStats(){
+  const scores = cases.map(computeScore);
+  const total = cases.length;
+  const avg = total ? Math.round(scores.reduce((a,b)=>a+b,0)/total) : 0;
+  const monitoring = cases.filter(c=>c.stage===4).length;
+  document.getElementById("stat-total").textContent = total;
+  document.getElementById("stat-avg").textContent = avg;
+  document.getElementById("stat-monitoring").textContent = monitoring;
+  const tiers = scores.map(tierOf);
+  const low = tiers.filter(t=>t==="low").length, med = tiers.filter(t=>t==="medium").length, high = tiers.filter(t=>t==="high").length;
+  const bar = document.getElementById("dist-bar");
+  bar.innerHTML = "";
+  [[low,'var(--low)'],[med,'var(--med)'],[high,'var(--high)']].forEach(([count,color])=>{
+    if(count>0){ const seg=document.createElement("div"); seg.className="dist-seg"; seg.style.width=(count/total*100)+"%"; seg.style.background=color; bar.appendChild(seg); }
+  });
+}
+
+function renderTable(){
+  const tierFilter = document.getElementById("filter-tier").value;
+  const stageFilter = document.getElementById("filter-stage").value;
+  const jFilter = document.getElementById("filter-jurisdiction").value;
+  const search = document.getElementById("filter-search").value.toLowerCase();
+  const body = document.getElementById("table-body");
+  body.innerHTML = "";
+  cases.forEach(c=>{
+    const score = computeScore(c);
+    const tier = tierOf(score);
+    if(tierFilter !== "all" && tier !== tierFilter) return;
+    if(stageFilter !== "all" && String(c.stage) !== stageFilter) return;
+    if(jFilter !== "all" && String(c.jurisdiction) !== jFilter) return;
+    if(search && !c.name.toLowerCase().includes(search) && !c.id.toLowerCase().includes(search)) return;
+    const tr = document.createElement("tr");
+    tr.onclick = () => openDossier(c.id);
+    tr.innerHTML = `
+      <td><span class="case-id">${c.id}</span><div class="case-detail">${RISK_FACTORS.jurisdiction[c.jurisdiction].label} · opened ${fmtDate(new Date(c.openedISO))}</div></td>
+      <td class="case-name">${c.name}<div class="case-detail">${statusFor(c)}</div></td>
+      <td><span class="stage-pill">${STAGES[c.stage]}</span></td>
+      <td class="score-mono">${score} / 100</td>
+      <td><div class="stamp small ${tier}">${tier}</div></td>
+    `;
+    body.appendChild(tr);
+  });
+  renderSidebarStats();
+  renderDonut();
+  renderFunnel();
+  renderLineChart();
+}
+
+function openDossier(id){
+  currentCase = cases.find(c=>c.id===id);
+  ["idv","jurisdiction","occupation","sof","tx","pep","sanctions","adverse"].forEach(cat=>{
+    document.getElementById("f-"+cat).value = currentCase[cat];
+  });
+  document.getElementById("d-name").textContent = currentCase.name;
+  document.getElementById("d-sub").textContent = currentCase.id + " · opened " + fmtDate(new Date(currentCase.openedISO));
+  recalcDossier();
+  showView("dossier");
+}
+
+function moveStage(delta){
+  if(!currentCase) return;
+  currentCase.stage = Math.max(0, Math.min(STAGES.length-1, currentCase.stage+delta));
+  recalcDossier();
+}
+
+function recalcDossier(){
+  if(!currentCase) return;
+  ["idv","jurisdiction","occupation","sof","tx","pep","sanctions","adverse"].forEach(cat=>{
+    currentCase[cat] = Number(document.getElementById("f-"+cat).value);
+    document.getElementById("p-"+cat).textContent = "+"+scoreOf(cat,currentCase[cat]);
+  });
+
+  const score = computeScore(currentCase);
+  const tier = tierOf(score);
+  document.getElementById("d-score").textContent = score;
+  document.getElementById("d-tag").textContent = tier;
+  document.getElementById("d-tier").textContent = tierName(tier);
+  document.getElementById("d-action").textContent = actionFor(tier);
+
+  const opened = new Date(currentCase.openedISO);
+  const nextReview = addMonths(opened, REVIEW_MONTHS[tier]);
+  document.getElementById("d-review").textContent = "Next scheduled review: " + fmtDate(nextReview) + " (" + REVIEW_MONTHS[tier] + "-month cycle for this tier)";
+
+  const gauge = document.getElementById("d-gauge");
+  const colorVar = tier==="low" ? "var(--low)" : tier==="medium" ? "var(--med)" : "var(--high)";
+  gauge.style.background = `conic-gradient(${colorVar} ${score*3.6}deg, var(--line) 0deg)`;
+
+  const flagsBox = document.getElementById("d-flags");
+  const flags = flagsFor(currentCase);
+  flagsBox.innerHTML = flags.length ? flags.map(f=>`<div class="flag-item">${f}</div>`).join("") : `<div class="flag-item">No red flags identified</div>`;
+
+  buildTracker(document.getElementById("dossier-tracker"), currentCase.stage);
+  renderTable();
+}
+
+function openModal(){ document.getElementById("modal").classList.add("active"); }
+function closeModal(){ document.getElementById("modal").classList.remove("active"); document.getElementById("m-name").value=""; }
+
+function submitCase(){
+  const name = document.getElementById("m-name").value.trim() || "Unnamed customer";
+  const nextNum = String(cases.length+1).padStart(4,"0");
+  const today = new Date();
+  const newCase = { id:"CR-2026-"+nextNum, name:name, openedISO: today.toISOString().slice(0,10), stage:0 };
+  ["idv","jurisdiction","occupation","sof","tx","pep","sanctions","adverse"].forEach(cat=>{
+    newCase[cat] = Number(document.getElementById("m-"+cat).value);
+  });
+  cases.push(newCase);
+  closeModal();
+  renderTable();
+  openDossier(newCase.id);
+}
+
+initSelects();
+renderTable();
+</script>
+
+</body>
+</html>
