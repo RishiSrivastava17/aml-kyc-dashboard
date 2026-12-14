@@ -158,6 +158,35 @@
     .main{padding:24px 18px;}
     .insights{grid-template-columns:1fr;}
   }
+  /* ---------- SANCTIONS SCREENING ---------- */
+  .note{border:1px dashed var(--line);border-radius:8px;padding:10px 14px;font-size:12.5px;color:var(--text-muted);margin-bottom:16px;line-height:1.6;}
+  .san-form{display:flex;flex-wrap:wrap;align-items:flex-end;}
+  .san-form .f{margin:0 12px 10px 0;}
+  .san-form label{display:block;font-size:12px;color:var(--text-muted);margin-bottom:6px;}
+  .san-form input[type=text]{min-width:240px;}
+  .chips{margin:4px 0 22px;font-size:12px;color:var(--text-muted);}
+  .chip{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:5px 12px;margin:0 8px 8px 0;cursor:pointer;color:var(--text);font-size:12px;background:var(--panel);transition:border-color .15s;}
+  .chip:hover{border-color:var(--brass-dim);}
+  .san-summary{font-size:13px;color:var(--text-muted);margin:0 0 14px;}
+  .san-hit{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:16px 18px;margin-bottom:12px;}
+  .san-hit-top{display:flex;justify-content:space-between;align-items:flex-start;}
+  .san-hit-name{font-size:15px;font-weight:600;}
+  .san-score{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:600;text-align:right;}
+  .san-score span{display:block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:400;margin-top:2px;}
+  .san-score.strong{color:var(--high);}
+  .san-score.possible{color:var(--med);}
+  .san-score.weak{color:var(--text-muted);}
+  .san-bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:12px 0;}
+  .san-bar div{height:100%;background:var(--brass);}
+  .san-reasons{list-style:none;margin:0 0 14px;padding:0;font-size:12.5px;color:var(--text-muted);}
+  .san-reasons li{padding:2px 0;}
+  .san-reasons li::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--brass-dim);margin-right:8px;vertical-align:middle;}
+  .san-actions .btn{margin-right:8px;}
+  .btn.picked-clear{border-color:var(--low);color:var(--low);}
+  .btn.picked-escalate{border-color:var(--high);color:var(--high);}
+  .san-how{font-size:13px;color:var(--text-muted);line-height:1.7;}
+  .san-how b{color:var(--text);font-weight:600;}
+  .san-how ul{margin:8px 0 0;padding-left:18px;}
 </style>
 </head>
 <body>
@@ -176,6 +205,7 @@
 
     <div class="nav">
       <div class="nav-item active" data-nav="register" onclick="showView('register')"><span>Case register</span></div>
+      <div class="nav-item" data-nav="sanctions" onclick="showView('sanctions')"><span>Sanctions screening</span></div>
       <div class="nav-item" data-nav="dossier" onclick="if(currentCase) showView('dossier')"><span>Open dossier</span></div>
     </div>
 
@@ -249,6 +279,45 @@
           </thead>
           <tbody id="table-body"></tbody>
         </table>
+      </div>
+    </div>
+
+    <!-- SANCTIONS VIEW -->
+    <div class="view" id="view-sanctions">
+      <div class="main-header">
+        <div>
+          <div class="main-title">Sanctions screening</div>
+          <div class="main-title-sub">Check a name against a demo watchlist, then decide what to do with each hit</div>
+        </div>
+      </div>
+
+      <div class="note">Demo only. Every name on this watchlist is made up for practice. Real screening runs against official lists such as OFAC, the UN, and the EU, usually through a vendor.</div>
+
+      <div class="section">
+        <div class="section-head"><span class="section-num">01</span><span class="section-title">Who are you screening?</span></div>
+        <div class="san-form">
+          <div class="f"><label>Full name</label><input type="text" id="san-name" placeholder="Muhammad Al Farouk" onkeydown="if(event.key==='Enter') runScreening()"></div>
+          <div class="f"><label>Birth year (optional)</label><input type="text" id="san-year" maxlength="4" placeholder="1972" style="width:110px;"></div>
+          <div class="f"><label>Country (optional)</label><select id="san-country"></select></div>
+          <div class="f"><button class="btn btn-brass" onclick="runScreening()">Screen name</button></div>
+        </div>
+        <div class="chips">Try one: <span id="san-chips"></span></div>
+      </div>
+
+      <div id="san-results"></div>
+
+      <div class="section">
+        <div class="section-head"><span class="section-num">02</span><span class="section-title">How the matching works</span></div>
+        <div class="san-how">
+          Real names are messy, so exact matching misses people. This simulator does four things:
+          <ul>
+            <li><b>Cleans the name.</b> Ignores capitals, accents, and words like Al, El, and bin.</li>
+            <li><b>Handles spelling variants.</b> Mohammed, Muhammad, and Mohamed count as the same name.</li>
+            <li><b>Scores similarity.</b> A small typo still matches. A missing name part lowers the score.</li>
+            <li><b>Uses context.</b> A different birth year or country makes a hit more likely to be a false positive.</li>
+          </ul>
+          <div style="margin-top:10px;">The score only tells you where to look. A person still decides: clear it as a false positive, or escalate it as a true match.</div>
+        </div>
       </div>
     </div>
 
@@ -658,7 +727,253 @@ function submitCase(){
   openDossier(newCase.id);
 }
 
+// ---------------------------------------------------------------
+// Sanctions screening simulator.
+// The watchlist below is fictional demo data. To go live, replace
+// WATCHLIST with results from a real screening API. The matching,
+// scoring and decision logic below does not depend on where the
+// list comes from.
+// ---------------------------------------------------------------
+// SANCTIONS-ENGINE-START
+const WATCHLIST = [
+  {id:"W1", name:"Viktor Kalashnov", aliases:["Victor Kalashnoff"], type:"Individual", country:"Cyprus", year:1961, list:"Demo list A"},
+  {id:"W2", name:"Mohammed Al-Farouk", aliases:["Muhammad Alfarouk","Mohamed El Farouk"], type:"Individual", country:"UAE", year:1972, list:"Demo list A"},
+  {id:"W3", name:"Ibrahim Sulaiman Idris", aliases:["Ebrahim Suleiman Idrees"], type:"Individual", country:"Iran", year:1968, list:"Demo list B"},
+  {id:"W4", name:"Grace Okoye Mbala", aliases:[], type:"Individual", country:"DR Congo", year:1975, list:"Demo list B"},
+  {id:"W5", name:"Elena Petrova Voss", aliases:["Yelena Petrova-Voss"], type:"Individual", country:"Cyprus", year:1980, list:"Demo list A"},
+  {id:"W6", name:"Hassan Rahimi Karim", aliases:["Hussein Rahimi Karim"], type:"Individual", country:"Iran", year:1959, list:"Demo list B"},
+  {id:"W7", name:"Chen Wei Long", aliases:[], type:"Individual", country:"Singapore", year:1963, list:"Demo list C"},
+  {id:"W8", name:"Northwind Meridian Trading LLC", aliases:["Northwind Meridian"], type:"Entity", country:"UAE", year:null, list:"Demo list C"},
+  {id:"W9", name:"Silverline Petro Holdings", aliases:[], type:"Entity", country:"Cayman Islands", year:null, list:"Demo list C"}
+];
+
+const SAN_EXAMPLES = [
+  {n:"Muhammad Al Farouk", y:"", c:""},
+  {n:"Viktor Kalashnikov", y:"", c:""},
+  {n:"Ibrahim Suleiman", y:"", c:""},
+  {n:"Chen Wei Ling", y:"1990", c:"Singapore"},
+  {n:"Priya Nair", y:"", c:""}
+];
+
+const NAME_VARIANTS = {
+  mohammed:"muhammad", mohamed:"muhammad", muhammed:"muhammad", mohammad:"muhammad",
+  ebrahim:"ibrahim", ibrahem:"ibrahim",
+  suleiman:"sulaiman", sulayman:"sulaiman", soliman:"sulaiman",
+  hussein:"husain", hussain:"husain", husein:"husain",
+  victor:"viktor", yelena:"elena",
+  alexander:"aleksandr", aleksander:"aleksandr", alexandr:"aleksandr",
+  sergey:"sergei", idrees:"idris", idriss:"idris"
+};
+const NAME_SKIP = new Set(["al","el","bin","ibn","abu","de","van","von","the","of","and","llc","ltd","inc","co"]);
+
+function normName(s){
+  return String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase()
+    .replace(/[^a-z0-9\s-]/g," ").replace(/-/g," ").split(/\s+/)
+    .filter(t=>t && !NAME_SKIP.has(t)).map(t=>NAME_VARIANTS[t]||t);
+}
+
+function jaro(a,b){
+  if(a===b) return 1;
+  const la=a.length, lb=b.length;
+  if(!la || !lb) return 0;
+  const range = Math.max(0, Math.floor(Math.max(la,lb)/2)-1);
+  const am = new Array(la).fill(false), bm = new Array(lb).fill(false);
+  let m = 0;
+  for(let i=0;i<la;i++){
+    const lo = Math.max(0,i-range), hi = Math.min(i+range+1,lb);
+    for(let j=lo;j<hi;j++){
+      if(bm[j] || a[i]!==b[j]) continue;
+      am[i]=true; bm[j]=true; m++; break;
+    }
+  }
+  if(!m) return 0;
+  let t=0, k=0;
+  for(let i=0;i<la;i++){
+    if(!am[i]) continue;
+    while(!bm[k]) k++;
+    if(a[i]!==b[k]) t++;
+    k++;
+  }
+  t = t/2;
+  return (m/la + m/lb + (m-t)/m)/3;
+}
+function jaroWinkler(a,b){
+  const j = jaro(a,b);
+  let p = 0;
+  while(p<4 && p<a.length && p<b.length && a[p]===b[p]) p++;
+  return j + p*0.1*(1-j);
+}
+
+function compareTokens(q, c){
+  const used = new Set();
+  let total = 0, matched = 0;
+  const parts = [];
+  q.forEach(qt=>{
+    let best = -1, bs = 0;
+    c.forEach((ct,i)=>{
+      if(used.has(i)) return;
+      const s = jaroWinkler(qt,ct);
+      if(s>bs){ bs=s; best=i; }
+    });
+    if(best>=0 && bs>=0.8){ used.add(best); total+=bs; matched++; parts.push({q:qt, c:c[best], s:bs}); }
+    else parts.push({q:qt, c:null, s:0});
+  });
+  const denom = Math.max(q.length, c.length);
+  return {score: total/denom, parts, extra: c.length - matched};
+}
+
+function screenName(name, year, country){
+  const q = normName(name);
+  if(!q.length) return [];
+  const hits = [];
+  WATCHLIST.forEach(e=>{
+    let best = {score:0, parts:[], extra:0, via:e.name};
+    [e.name].concat(e.aliases||[]).forEach(n=>{
+      const r = compareTokens(q, normName(n));
+      if(r.score > best.score) best = {score:r.score, parts:r.parts, extra:r.extra, via:n};
+    });
+    if(best.score*100 < 60) return;
+    let score = best.score*100;
+    const notes = [];
+    if(best.via !== e.name) notes.push('Matched through the alias "' + best.via + '"');
+    best.parts.forEach(p=>{
+      if(!p.c) notes.push('Nothing on the list matches "' + p.q + '"');
+      else if(p.q === p.c) notes.push('"' + p.q + '" matches exactly');
+      else notes.push('"' + p.q + '" is close to "' + p.c + '" (' + Math.round(p.s*100) + '% similar)');
+    });
+    if(best.extra > 0) notes.push('The listed name has ' + best.extra + ' extra part' + (best.extra>1?'s':'') + ', which lowers the score');
+    if(year && e.year){
+      const d = Math.abs(year - e.year);
+      if(d === 0){ score += 5; notes.push("Birth year matches"); }
+      else if(d <= 2){ notes.push("Birth year is within 2 years"); }
+      else { score -= 20; notes.push("Birth year differs by " + d + " years, so this may be a different person"); }
+    }
+    if(country && e.country){
+      if(country.indexOf(e.country) === 0){ score += 5; notes.push("Same country"); }
+      else { score -= 5; notes.push("Different country (" + e.country + " on the list)"); }
+    }
+    score = Math.max(0, Math.min(100, Math.round(score)));
+    hits.push({id:e.id, name:e.name, type:e.type, country:e.country, year:e.year, list:e.list, score:score, notes:notes});
+  });
+  return hits.sort((a,b)=>b.score-a.score);
+}
+
+function bandOf(score){ return score>=90 ? "strong" : score>=75 ? "possible" : "weak"; }
+function bandLabel(score){ return score>=90 ? "Strong match" : score>=75 ? "Possible match" : "Weak match"; }
+
+function outcomeOf(hits, decisions){
+  if(!hits.length) return {idx:0, label:"No match", done:true};
+  if(hits.some(h=>decisions[h.id]==="escalate")) return {idx:2, label:"Confirmed match", done:true};
+  if(hits.every(h=>decisions[h.id]==="clear")) return {idx:1, label:"Potential match, cleared after review", done:true};
+  return {idx:null, label:"Decision needed", done:false};
+}
+// SANCTIONS-ENGINE-END
+
+let sanHits = [], sanDecisions = {}, sanLast = null, sanCaseId = null, sanApplied = "";
+
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; });
+}
+
+function initSanctions(){
+  const sel = document.getElementById("san-country");
+  sel.innerHTML = '<option value="">Not provided</option>' + RISK_FACTORS.jurisdiction.map(o=>'<option value="'+esc(o.label)+'">'+esc(o.label)+'</option>').join("");
+  document.getElementById("san-chips").innerHTML = SAN_EXAMPLES.map((e,i)=>'<span class="chip" onclick="useExample('+i+')">'+esc(e.n)+'</span>').join("");
+  renderSanResults();
+}
+
+function refreshSanCases(){
+  const sel = document.getElementById("san-case");
+  if(!sel) return;
+  sel.innerHTML = cases.map(c=>'<option value="'+c.id+'">'+c.id+' · '+esc(c.name)+'</option>').join("");
+  const want = sanCaseId || (currentCase ? currentCase.id : cases[0].id);
+  sel.value = want;
+  sanCaseId = sel.value;
+}
+
+function useExample(i){
+  const e = SAN_EXAMPLES[i];
+  document.getElementById("san-name").value = e.n;
+  document.getElementById("san-year").value = e.y;
+  const sel = document.getElementById("san-country");
+  let val = "";
+  for(let k=0;k<sel.options.length;k++){ if(e.c && sel.options[k].value.indexOf(e.c)===0) val = sel.options[k].value; }
+  sel.value = val;
+  runScreening();
+}
+
+function runScreening(){
+  const name = document.getElementById("san-name").value.trim();
+  if(!name){
+    sanLast = null; sanHits = [];
+    document.getElementById("san-results").innerHTML = '<div class="note">Enter a name to screen.</div>';
+    return;
+  }
+  const year = parseInt(document.getElementById("san-year").value, 10) || null;
+  const country = document.getElementById("san-country").value;
+  sanLast = {name:name, year:year, country:country};
+  sanHits = screenName(name, year, country);
+  sanDecisions = {};
+  sanApplied = "";
+  renderSanResults();
+}
+
+function decide(id, d){
+  sanDecisions[id] = d;
+  sanApplied = "";
+  renderSanResults();
+}
+
+function renderSanResults(){
+  const box = document.getElementById("san-results");
+  if(!sanLast){
+    box.innerHTML = '<div class="note">No screening yet. Type a name above or tap one of the examples to see how hits, scores, and decisions work.</div>';
+    return;
+  }
+  let html = '<div class="san-summary">Screened <b>' + esc(sanLast.name) + '</b> against ' + WATCHLIST.length + ' demo entries. ' +
+    (sanHits.length ? sanHits.length + ' possible hit' + (sanHits.length>1?'s':'') + ' to review.' : 'No hits.') + '</div>';
+
+  sanHits.forEach(h=>{
+    const d = sanDecisions[h.id];
+    html += '<div class="san-hit">' +
+      '<div class="san-hit-top"><div><div class="san-hit-name">' + esc(h.name) + '</div>' +
+      '<div class="case-detail">' + esc(h.type) + ' · ' + esc(h.country) + (h.year ? ' · born ' + h.year : '') + ' · ' + esc(h.list) + '</div></div>' +
+      '<div class="san-score ' + bandOf(h.score) + '">' + h.score + '<span>' + bandLabel(h.score) + '</span></div></div>' +
+      '<div class="san-bar"><div style="width:' + h.score + '%"></div></div>' +
+      '<ul class="san-reasons">' + h.notes.map(n=>'<li>' + esc(n) + '</li>').join("") + '</ul>' +
+      '<div class="san-actions">' +
+      '<button class="btn btn-sm ' + (d==="clear" ? 'picked-clear' : '') + '" onclick="decide(\'' + h.id + '\',\'clear\')">Clear as false positive</button>' +
+      '<button class="btn btn-sm ' + (d==="escalate" ? 'picked-escalate' : '') + '" onclick="decide(\'' + h.id + '\',\'escalate\')">Escalate as true match</button>' +
+      '</div></div>';
+  });
+
+  const out = outcomeOf(sanHits, sanDecisions);
+  html += '<div class="section"><div class="section-head"><span class="section-num">Result</span><span class="section-title">' + esc(out.label) + '</span></div>';
+  if(out.done){
+    html += '<div class="field-row"><select id="san-case" onchange="sanCaseId=this.value"></select>' +
+      '<button class="btn btn-brass" onclick="applyToCase()">Apply to case</button></div>' +
+      '<div class="case-detail" style="margin-top:10px;">' + esc(sanApplied) + '</div>';
+  } else {
+    html += '<div class="case-detail">Review each hit above. Clear it or escalate it, and the outcome shows up here.</div>';
+  }
+  html += '</div>';
+  box.innerHTML = html;
+  if(out.done) refreshSanCases();
+}
+
+function applyToCase(){
+  const out = outcomeOf(sanHits, sanDecisions);
+  const c = cases.find(x=>x.id===sanCaseId);
+  if(!c || !out.done) return;
+  c.sanctions = out.idx;
+  const score = computeScore(c), tier = tierOf(score);
+  sanApplied = c.id + ' updated. Sanctions factor is now "' + RISK_FACTORS.sanctions[out.idx].label + '". Case score is ' + score + ', ' + tierName(tier) + '.';
+  renderTable();
+  renderSanResults();
+}
+
 initSelects();
+initSanctions();
 renderTable();
 </script>
 
